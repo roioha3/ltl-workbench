@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+{% block title %}About — LTL Library{% endblock %}
+
+{% block content %}
+<div class="container about-container">
+  <h1 class="page-title">About</h1>
+
+  <div class="about-grid">
+
+    <section class="card">
+      <h2>What is this?</h2>
+      <p>
+        This website is an interactive interface for the <strong>LTL Library</strong>,
+        a Python library for <strong>Linear Temporal Logic</strong> (LTL) formulas
+        and their semantics over various classes of words.
+      </p>
+      <p>
+        It is a research and teaching tool developed to support the study of
+        <em>unique characterization of LTL formulas by finite example sets</em>.
+        The central question is: given an LTL formula, can we find a finite set of
+        positive and negative examples (words) that uniquely identifies the formula —
+        i.e., no other formula in the same fragment is consistent with all the examples?
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>Research Background</h2>
+      <p>
+        The library implements constructions and results from the paper:
+      </p>
+      <blockquote class="paper-quote">
+        <em>Characterizing LTL Formulas by Examples</em>
+      </blockquote>
+      <p>
+        Key results implemented:
+      </p>
+      <ul>
+        <li>
+          A constructive characterization for formulas in
+          <code>LTL<sub>{F, FS, AND, OR, TOP, BOTTOM}</sub></code>
+          over <em>transfinite</em> words.
+        </li>
+        <li>
+          Fragment-level decidability: which LTL fragments over finite or omega
+          words admit finite teaching sets.
+        </li>
+        <li>
+          The six maximal finite-word fragments that admit unique characterizations.
+        </li>
+        <li>
+          The omega fragment <code>LTL<sub>{X, AND, OR, TOP, BOTTOM}</sub></code>
+          admits finite characterizations.
+        </li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Technical Details</h2>
+      <ul>
+        <li><strong>Backend:</strong> Python + FastAPI + Jinja2</li>
+        <li><strong>Library:</strong> LTL-Library (Python package)</li>
+        <li>
+          <strong>Satisfaction:</strong> Finite, omega, and transfinite words
+          all use the library's built-in transfinite semantics (pure Python,
+          no external library required).
+        </li>
+        <li>
+          <strong>Spot:</strong> An optional
+          <a href="https://spot.lrde.epita.fr/" target="_blank">Spot</a>
+          integration (Linux-only C++ library) is available for omega-word
+          automata validation, but is not required for any core feature.
+        </li>
+        <li><strong>No database or login required.</strong></li>
+        <li><strong>Runs locally or in Docker (Linux container).</strong></li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>Limitations &amp; TODOs</h2>
+      <ul>
+        <li>
+          Satisfaction uses pure-Python transfinite semantics and works without Spot.
+          Spot is only needed for independent automata-based validation, which is
+          skipped when Spot is not installed (a warning is shown).
+        </li>
+        <li>
+          The homomorphism check supports <strong>finite, omega, and finitely
+          presentable transfinite words</strong>, including comparisons across
+          different word types. <strong>Nested</strong> omega expressions (an
+          <code>^omega</code> whose body itself contains an <code>^omega</code>)
+          are not yet implemented and report <code>UNSUPPORTED</code>.
+        </li>
+        <li>
+          The constructive unique characterization algorithm is only implemented for
+          <code>LTL<sub>{F, FS, AND, OR, TOP, BOTTOM}</sub></code>. Other fragments
+          may return <code>FRAGMENT_ADMITS_BUT_CONSTRUCTION_NOT_IMPLEMENTED</code>.
+        </li>
+        <li>
+          Finite-word and omega-word constructive algorithms are not yet implemented
+          (only the fragment-level admissibility check is available).
+        </li>
+        <li>
+          The dual construction can be doubly exponential in |AP|. For large alphabets,
+          the unique characterization computation may be slow or run out of memory.
+        </li>
+        <li>
+          "Challenge the Characterization" checks a candidate formula against the
+          exact constructed sample, not general semantic equivalence. It cannot exactly
+          check candidates against schematic finite examples (reports <code>UNSUPPORTED</code>),
+          and an equivalence conclusion is only drawn when the candidate fits the sample
+          <em>and</em> stays inside the fragment/AP for which the sample was constructed.
+        </li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>How to Use</h2>
+      <ol>
+        <li>
+          Read the <a href="/preliminaries">Preliminaries</a> page for background
+          on LTL, words, homomorphisms, and unique characterization.
+        </li>
+        <li>
+          Go to the <a href="/workbench">Formula Workbench</a> to interactively
+          set a formula and explore satisfaction, fragments, homomorphisms, and
+          unique characterization examples.
+        </li>
+        <li>
+          Browse the <a href="/examples">Examples</a> page for pre-built cases
+          that load directly into the Workbench.
+        </li>
+        <li>
+          Read the <a href="/docs">Documentation</a> for formula and word syntax
+          reference.
+        </li>
+      </ol>
+    </section>
+
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Playground — LTL Library{% endblock %}
+
+{% block content %}
+<div class="container playground-container">
+  <h1 class="page-title">Playground</h1>
+  <p class="page-subtitle">Select a task, enter your inputs, and run.</p>
+
+  <div class="playground-layout">
+    <!-- Left panel: controls -->
+    <div class="playground-controls">
+
+      <div class="form-group">
+        <label for="task-select">Task</label>
+        <select id="task-select" class="form-control">
+          <option value="parse">Parse Formula</option>
+          <option value="satisfaction">Check Satisfaction</option>
+          <option value="homomorphism">Check Homomorphism</option>
+          <option value="fragment">Check Fragment</option>
+          <option value="unique-characterization">Unique Characterization</option>
+        </select>
+      </div>
+
+      <!-- Parse Formula inputs -->
+      <div id="inputs-parse" class="task-inputs">
+        <div class="form-group">
+          <label for="parse-formula">Formula</label>
+          <input type="text" id="parse-formula" class="form-control" placeholder="F(p &amp; q)" />
+          <span class="hint">e.g. <code>F(p &amp; q)</code>, <code>G(!p | X q)</code>, <code>p U q</code></span>
+        </div>
+      </div>
+
+      <!-- Satisfaction inputs -->
+      <div id="inputs-satisfaction" class="task-inputs hidden">
+        <div class="form-group">
+          <label for="sat-formula">Formula</label>
+          <input type="text" id="sat-formula" class="form-control" placeholder="F p" />
+        </div>
+        <div class="form-group">
+          <label for="sat-word">Word</label>
+          <input type="text" id="sat-word" class="form-control" placeholder="{}{}{p}" />
+          <span class="hint">
+            Finite: <code>{}{p}{p,q}</code> &nbsp;|&nbsp;
+            Omega: <code>({p}{q})^omega</code> &nbsp;|&nbsp;
+            Transfinite: <code>{p}^omega{q}</code>
+          </span>
+        </div>
+      </div>
+
+      <!-- Homomorphism inputs -->
+      <div id="inputs-homomorphism" class="task-inputs hidden">
+        <div class="form-group">
+          <label for="hom-source">Source word</label>
+          <input type="text" id="hom-source" class="form-control" placeholder="{p}{q}" />
+        </div>
+        <div class="form-group">
+          <label for="hom-target">Target word</label>
+          <input type="text" id="hom-target" class="form-control" placeholder="{p}{r}{q}" />
+        </div>
+        <div class="form-group form-group-inline">
+          <input type="checkbox" id="hom-free" />
+          <label for="hom-free">Free homomorphism</label>
+        </div>
+        <p class="hint">Ordinary homomorphism requires the first source position to map to the first target position, h(0)=0. Free homomorphism removes this requirement.</p>
+      </div>
+
+      <!-- Fragment inputs -->
+      <div id="inputs-fragment" class="task-inputs hidden">
+        <div class="form-group">
+          <label for="frag-formula">Formula</label>
+          <input type="text" id="frag-formula" class="form-control" placeholder="F(p &amp; q)" />
+        </div>
+        <div class="form-group">
+          <label>Fragment operators <span class="hint-inline">(check all that are allowed)</span></label>
+          <div class="checkbox-grid">
+            <label><input type="checkbox" class="frag-op" value="TOP"> TOP</label>
+            <label><input type="checkbox" class="frag-op" value="BOTTOM"> BOTTOM</label>
+            <label><input type="checkbox" class="frag-op" value="NOT"> NOT</label>
+            <label><input type="checkbox" class="frag-op" value="AND"> AND</label>
+            <label><input type="checkbox" class="frag-op" value="OR"> OR</label>
+            <label><input type="checkbox" class="frag-op" value="IMPLIES"> IMPLIES</label>
+            <label><input type="checkbox" class="frag-op" value="X"> X (Next)</label>
+            <label><input type="checkbox" class="frag-op" value="F"> F (Future)</label>
+            <label><input type="checkbox" class="frag-op" value="FS"> FS (Strict Future)</label>
+            <label><input type="checkbox" class="frag-op" value="G"> G (Global)</label>
+            <label><input type="checkbox" class="frag-op" value="GS"> GS (Strict Global)</label>
+            <label><input type="checkbox" class="frag-op" value="U"> U (Until)</label>
+            <label><input type="checkbox" class="frag-op" value="R"> R (Release)</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unique Characterization inputs -->
+      <div id="inputs-unique-characterization" class="task-inputs hidden">
+        <div class="form-group">
+          <label for="uc-formula">Formula</label>
+          <input type="text" id="uc-formula" class="form-control" placeholder="F(p &amp; q)" />
+        </div>
+        <div class="form-group">
+          <label for="uc-ap">Atomic propositions <span class="hint-inline">(comma-separated, optional extra APs)</span></label>
+          <input type="text" id="uc-ap" class="form-control" placeholder="p,q,r" />
+          <span class="hint">APs from the formula are always included. Add extra ones here to enlarge the alphabet.</span>
+        </div>
+        <div class="form-group">
+          <label for="uc-domain">Example domain</label>
+          <select id="uc-domain" class="form-control">
+            <option value="transfinite">Transfinite</option>
+            <option value="schematic_finite">Schematic Finite</option>
+            <option value="finite">Finite</option>
+            <option value="omega">Omega</option>
+          </select>
+        </div>
+      </div>
+
+      <button id="run-btn" class="btn btn-primary btn-run">Run</button>
+    </div>
+
+    <!-- Right panel: results -->
+    <div class="playground-results">
+      <div id="result-placeholder" class="result-placeholder">
+        <span>Results will appear here.</span>
+      </div>
+      <div id="result-area" class="hidden"></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/playground.js"></script>
+{% endblock %}

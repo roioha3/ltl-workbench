@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Preliminaries — LTL Library{% endblock %}
+
+{% block content %}
+<div class="prelim-container container">
+  <h1 class="page-title">Preliminaries</h1>
+  <p class="page-subtitle">Background concepts for Linear Temporal Logic, words, and unique characterization.</p>
+
+  <div class="prelim-sections">
+
+    <!-- A. What is LTL? -->
+    <div class="prelim-section card">
+      <h2>A. What is LTL?</h2>
+      <p>
+        <strong>Linear Temporal Logic (LTL)</strong> is a formal logic for reasoning about properties
+        of <em>sequences of states over time</em>. Instead of asking "is this statement true right now?",
+        LTL asks "does this statement hold along a sequence — a trace — of events?"
+      </p>
+      <p>
+        The building blocks are <strong>atomic propositions</strong> — basic statements about the world,
+        like <code>p</code>, <code>q</code>, <code>request</code>, or <code>grant</code>.
+        A <strong>formula</strong> combines propositions using Boolean and temporal operators to describe
+        which traces are accepted.
+      </p>
+
+      <table class="prelim-table">
+        <thead>
+          <tr><th>Operator</th><th>Symbol</th><th>Meaning</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Future</td><td><code>F φ</code></td><td>φ eventually holds at some future position</td></tr>
+          <tr><td>Global</td><td><code>G φ</code></td><td>φ holds at every position from now on</td></tr>
+          <tr><td>Next</td><td><code>X φ</code></td><td>φ holds at the very next position</td></tr>
+          <tr><td>Until</td><td><code>φ U ψ</code></td><td>φ holds until ψ becomes true</td></tr>
+          <tr><td>And</td><td><code>φ &amp; ψ</code></td><td>both φ and ψ hold</td></tr>
+          <tr><td>Or</td><td><code>φ | ψ</code></td><td>at least one of φ, ψ holds</td></tr>
+          <tr><td>Not</td><td><code>!φ</code></td><td>φ does not hold</td></tr>
+        </tbody>
+      </table>
+
+      <p>Quick examples:</p>
+      <div class="prelim-example-block">F p &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— p eventually happens<br>
+G p &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— p always holds<br>
+X p &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— p holds in the next position<br>
+p U q &nbsp;&nbsp;&nbsp;— p holds until q happens</div>
+
+      <p>
+        There are also <strong>strict</strong> variants:
+        <code>FS p</code> (strict future: p holds at some <em>strictly later</em> position)
+        and <code>GS p</code> (strict global).
+        These matter for transfinite and schematic words where ordinal structure plays a role.
+      </p>
+    </div>
+
+    <!-- B. Words and traces -->
+    <div class="prelim-section card">
+      <h2>B. Words and Traces</h2>
+      <p>
+        A <strong>word</strong> (also called a <em>trace</em>) is a sequence of <strong>positions</strong>,
+        where each position is a set of atomic propositions that hold at that moment.
+        An empty set <code>{}</code> means no proposition holds; <code>{p,q}</code> means both <code>p</code>
+        and <code>q</code> hold simultaneously.
+      </p>
+
+      <p>This library supports three kinds of words:</p>
+
+      <div class="prelim-word-kinds">
+        <div class="prelim-word-kind">
+          <div class="prelim-word-kind-title">Finite words</div>
+          <p>A finite sequence of positions. Example:</p>
+          <div class="prelim-example-block">{}{p}{p,q}</div>
+          <p>Three positions: first nothing holds; then only <code>p</code>; then both <code>p</code> and <code>q</code>.</p>
+        </div>
+
+        <div class="prelim-word-kind">
+          <div class="prelim-word-kind-title">Omega / infinite words</div>
+          <p>An infinite sequence, written using <code>^omega</code> for infinite repetition. Examples:</p>
+          <div class="prelim-example-block">({p}{q})^omega &nbsp;&nbsp;— infinite repetition of {p} then {q}<br>
+{p}^omega &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— p holds at every position, forever</div>
+        </div>
+
+        <div class="prelim-word-kind">
+          <div class="prelim-word-kind-title">Transfinite words</div>
+          <p>
+            Sequences indexed by ordinals beyond <code>ω</code>. These arise naturally in formal
+            language theory and logics that extend LTL to transfinite traces. Examples:
+          </p>
+          <div class="prelim-example-block">{p}^omega{q} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— ω copies of {p}, then {q}<br>
+{p}^omega{q}^omega &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— ω copies of {p}, then ω copies of {q}</div>
+          <p>
+            The position after infinitely many steps is sometimes called a <em>limit position</em>
+            and corresponds to an ordinal ≥ ω.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- C. Satisfaction -->
+    <div class="prelim-section card">
+      <h2>C. Satisfaction</h2>
+      <p>
+        Given a formula <code>φ</code> and a word <code>w</code>, <strong>satisfaction</strong> asks:
+      </p>
+      <div class="prelim-example-block">Does word w satisfy formula φ?  Written: w ⊨ φ</div>
+      <p>
+        Intuitively, you start at position 0 of the word and check whether the formula holds
+        given the infinite/finite future from that point.
+      </p>
+      <p>Example:</p>
+      <div class="prelim-example-block">Formula: F p<br>
+Word:    {}{}{p}<br>
+Result:  <strong>true</strong> — because p appears at position 2</div>
+
+      <div class="prelim-example-block">Formula: G p<br>
+Word:    ({p})^omega<br>
+Result:  <strong>true</strong> — because p holds at every position</div>
+
+      <div class="prelim-example-block">Formula: G p<br>
+Word:    ({})^omega<br>
+Result:  <strong>false</strong> — p never holds</div>
+
+      <p>
+        For <strong>finite words</strong> and <strong>transfinite words</strong>, satisfaction is computed
+        using a pure-Python transfinite semantics. For <strong>omega words</strong>, the same semantics
+        applies (no external Spot library needed).
+      </p>
+    </div>
+
+    <!-- D. Homomorphism between words -->
+    <div class="prelim-section card">
+      <h2>D. Homomorphism Between Words</h2>
+      <p>
+        A <strong>homomorphism</strong> from word <code>u</code> to word <code>v</code> is a
+        strictly increasing function that maps positions of <code>u</code> into positions of <code>v</code>,
+        such that each image position <em>contains at least the labels</em> of the source position.
+        In other words, labels can grow: a position labelled <code>{p}</code> can map to one labelled
+        <code>{p, q}</code>, but not to one labelled only <code>{q}</code>.
+      </p>
+      <p>
+        We write <code>u ≤ v</code> if such a homomorphism exists. This gives a <strong>preorder</strong>
+        on words that is tightly connected to LTL semantics:
+        if <code>u ≤ v</code> and <code>v ⊨ φ</code> for a positive formula <code>φ</code>,
+        then <code>u ⊨ φ</code>.
+      </p>
+
+      <p>Two variants are supported:</p>
+      <ul>
+        <li>
+          <strong>Anchored homomorphism</strong> — the first position of <code>u</code> must map
+          to the first position of <code>v</code>: <code>h(0) = 0</code>.
+        </li>
+        <li>
+          <strong>Free homomorphism</strong> — no constraint on where the first position maps.
+          Weaker condition; more pairs satisfy it.
+        </li>
+      </ul>
+
+      <p>
+        The homomorphism check supports finite words, omega words, and finitely
+        presentable transfinite words — the source and target may even have
+        different word types and different ordinal lengths. Examples:
+      </p>
+      <div class="prelim-example-block">{p}{q} ≤ {p}{r}{q} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;true  — h maps pos 0→0, pos 1→2 (finite ≤ finite)<br>
+{p,q} ≤ {p} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;false — {p} does not contain {p,q}<br>
+{p}^omega ≤ {p}^omega{q} &nbsp;&nbsp;true  — the omega prefix maps by the identity; the extra {q} position has room after it (omega ≤ transfinite)<br>
+{p}^omega{q} ≤ {p}^omega &nbsp;&nbsp;false — the source's position at index ω has no target position to map to (transfinite ≤ omega)</div>
+      <p class="hint">
+        Nested omega expressions (an <code>^omega</code> whose body itself contains
+        an <code>^omega</code>) are not supported and report <code>UNSUPPORTED</code>
+        rather than a definitive true/false.
+      </p>
+    </div>
+
+    <!-- E. Fragments -->
+    <div class="prelim-section card">
+      <h2>E. Fragments</h2>
+      <p>
+        A <strong>fragment</strong> is a restriction on which logical operators are allowed in a formula.
+        Fragments are written as sets of operator names. For example:
+      </p>
+      <div class="prelim-fragments-list">
+        <span class="prelim-frag-badge">{F, AND}</span>
+        <span class="prelim-frag-badge">{FS, AND, OR, TOP, BOTTOM}</span>
+        <span class="prelim-frag-badge">{X, AND, OR}</span>
+        <span class="prelim-frag-badge">{F, FS, AND, OR, TOP, BOTTOM}</span>
+        <span class="prelim-frag-badge">{G, F, U, AND, OR}</span>
+      </div>
+      <p>
+        A formula <code>φ</code> belongs to a fragment if every operator it uses is in the fragment's
+        allowed set. (Atomic propositions are always implicitly allowed.)
+      </p>
+      <p>
+        Fragments are important because <strong>unique characterization</strong> results depend critically
+        on which fragment we consider. A formula that cannot be uniquely characterized in one fragment
+        may be uniquely characterized in a larger one.
+      </p>
+    </div>
+
+    <!-- F. Unique Characterization -->
+    <div class="prelim-section card">
+      <h2>F. Unique Characterization</h2>
+      <p>
+        A formula <code>φ</code> in a fragment <code>F</code> is <strong>uniquely characterized</strong>
+        by a finite sample <code>(P, N)</code> if:
+      </p>
+      <ul>
+        <li>every word in <code>P</code> (positive examples) satisfies <code>φ</code>;</li>
+        <li>every word in <code>N</code> (negative examples) does not satisfy <code>φ</code>;</li>
+        <li>no other formula in <code>F</code> that satisfies all of <code>P</code> and rejects
+            all of <code>N</code> is inequivalent to <code>φ</code>.</li>
+      </ul>
+      <p>
+        In other words, the sample <em>pins down</em> the formula up to logical equivalence within the fragment.
+      </p>
+      <p>
+        This is a strong notion: it means the sample is <em>sufficient</em> for a learner
+        (who knows the fragment) to identify the formula exactly from the examples.
+      </p>
+      <p>
+        The library can <strong>constructively produce</strong> such a sample for formulas in the
+        <strong>monotone fragment</strong>:
+      </p>
+      <div class="prelim-example-block">LTL<sub>{F, FS, AND, OR, TOP, BOTTOM}</sub></div>
+      <p>
+        using <strong>transfinite</strong> and <strong>schematic finite</strong> example domains.
+        For other fragments or domains, the library reports whether characterizability holds in theory
+        and whether the construction is implemented.
+      </p>
+      <p>Possible outcomes include:</p>
+      <ul>
+        <li><strong>Characterizable and constructed</strong> — sample built successfully.</li>
+        <li><strong>Fragment admits, construction not implemented</strong> — theory says it's possible, but the algorithm is not yet available for this combination.</li>
+        <li><strong>Fragment does not admit characterizations</strong> — provably impossible in this fragment.</li>
+        <li><strong>Unsupported / Unknown</strong> — outside the currently proven scope.</li>
+      </ul>
+    </div>
+
+  </div><!-- end .prelim-sections -->
+
+  <div class="prelim-cta">
+    <a href="/workbench" class="btn btn-primary btn-large">Try it in the Formula Workbench</a>
+    <a href="/docs" class="btn btn-secondary btn-large">Read the Docs</a>
+  </div>
+
+</div>
+{% endblock %}

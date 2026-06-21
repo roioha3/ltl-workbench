@@ -1,0 +1,11 @@
+# Pin to versions known to work with Python 3.11–3.14
+fastapi==0.115.6
+uvicorn[standard]>=0.29.0
+jinja2==3.1.4
+starlette==0.41.3
+python-multipart>=0.0.9
+pydantic>=2.7.0
+# Install LTL-Library from the sibling directory in editable mode.
+# Run: pip install -e ../LTL-Library
+# Or include in pip install with:
+-e ../LTL-Library

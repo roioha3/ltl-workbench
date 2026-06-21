@@ -1,0 +1,266 @@
+{% extends "base.html" %}
+{% block title %}Examples — LTL Library{% endblock %}
+
+{% block content %}
+<div class="container examples-container">
+  <h1 class="page-title">Examples</h1>
+  <p class="page-subtitle">
+    Ready-to-run examples. Click <strong>Try in Workbench</strong> to open
+    the Formula Workbench with that example pre-filled.
+  </p>
+
+  <div class="examples-grid">
+
+    <div class="example-card card" id="ex1">
+      <div class="example-header">
+        <span class="example-badge badge-satisfaction">Satisfaction</span>
+        <h3>Example 1 — Eventually p</h3>
+      </div>
+      <div class="example-body">
+        <div class="example-row"><span class="ex-label">Formula:</span><code>F p</code></div>
+        <div class="example-row"><span class="ex-label">Word:</span><code>{}{}{p}</code></div>
+        <div class="example-row"><span class="ex-label">Expected:</span>
+          <span class="badge badge-true">satisfied</span>
+        </div>
+        <p class="example-desc">
+          The formula <code>F p</code> says <em>p eventually holds</em>.
+          In the word <code>{}{}{p}</code>, p holds at position 2, so the formula is satisfied.
+        </p>
+      </div>
+      <button class="btn btn-secondary load-example-btn"
+        data-task="satisfaction"
+        data-formula="F p"
+        data-word="{}{}{p}">
+        Try in Workbench
+      </button>
+    </div>
+
+    <div class="example-card card" id="ex2">
+      <div class="example-header">
+        <span class="example-badge badge-satisfaction">Satisfaction</span>
+        <h3>Example 2 — Next p</h3>
+      </div>
+      <div class="example-body">
+        <div class="example-row"><span class="ex-label">Formula:</span><code>X p</code></div>
+        <div class="example-row"><span class="ex-label">Word:</span><code>{}{p}</code></div>
+        <div class="example-row"><span class="ex-label">Expected:</span>
+          <span class="badge badge-true">satisfied</span>
+        </div>
+        <p class="example-desc">
+          <code>X p</code> says <em>p holds at the next position</em>.
+          In <code>{}{p}</code>, position 1 has {p}, so it is satisfied.
+        </p>
+      </div>
+      <button class="btn btn-secondary load-example-btn"
+        data-task="satisfaction"
+        data-formula="X p"
+        data-word="{}{p}">
+        Try in Workbench
+      </button>
+    </div>
+
+    <div class="example-card card" id="ex3">
+      <div class="example-header">
+        <span class="example-badge badge-hom">Homomorphism</span>
+        <h3>Example 3 — Homomorphism exists</h3>
+      </div>
+      <div class="example-body">
+        <div class="example-row"><span class="ex-label">Source:</span><code>{p}{q}</code></div>
+        <div class="example-row"><span class="ex-label">Target:</span><code>{p}{r}{q}</code></div>
+        <div class="example-row"><span class="ex-label">Free hom:</span>false (anchored)</div>
+        <div class="example-row"><span class="ex-label">Expected:</span>
+          <span class="badge badge-true">exists</span>
+        </div>
+        <p class="example-desc">
+          A monotone homomorphism maps position 0 → 0 and position 1 → 2
+          (skipping the {r} in between). Position inclusion holds: {p} ⊆ {p} and {q} ⊆ {q}.
+        </p>
+      </div>
+      <button class="btn btn-secondary load-example-btn"
+        data-task="homomorphism"
+        data-source="{p}{q}"
+        data-target="{p}{r}{q}">
+        Try in Workbench
+      </button>
+    </div>
+
+    <div class="example-card card" id="ex4">
+      <div class="example-header">
+        <span class="example-badge badge-hom">Homomorphism</span>
+        <h3>Example 4 — No homomorphism (transfinite vs. omega)</h3>
+      </div>
+      <div class="example-body">
+        <div class="example-row"><span class="ex-label">Source:</span><code>{p}^omega{q}</code></div>
+        <div class="example-row"><span class="ex-label">Target:</span><code>{p}^omega</code></div>
+        <div class="example-row"><span class="ex-label">Expected:</span>
+          <span class="badge badge-false">does not exist</span>
+        </div>
+        <p class="example-desc">
+          The source has a position at index &omega; (labeled <code>{q}</code>) after its
+          infinite <code>{p}</code> prefix. The target's only positions are the infinite
+          <code>{p}</code> run itself — there is no target position strictly after all of
+          them for that last source position to map onto, so no homomorphism exists. The
+          homomorphism check supports finite, omega, and finitely presentable transfinite
+          words; this example compares a transfinite word against an omega word.
+        </p>
+      </div>
+      <button class="btn btn-secondary load-example-btn"
+        data-task="homomorphism"
+        data-source="{p}^omega{q}"
+        data-target="{p}^omega">
+        Try in Workbench
+      </button>
+    </div>
+
+    <div class="example-card card" id="ex5">
+      <div class="example-header">
+        <span class="example-badge badge-uc">Unique Characterization</span>
+        <h3>Example 5 — Nested F</h3>
+      </div>
+      <div class="example-body">
+        <div class="example-row"><span class="ex-label">Formula:</span><code>F(p &amp; q &amp; F(r &amp; F(p &amp; q)))</code></div>
+        <div class="example-row"><span class="ex-label">AP:</span><code>p,q,r</code></div>
+        <div class="example-row"><span class="ex-label">Domain:</span>transfinite</div>
+        <p class="example-desc">
+          A deeply nested formula. The construction will attempt to build a
+          transfinite unique characterization sample.
+        </p>
+      </div>
+      <button class="btn btn-secondary load-example-btn"
+        data-task="unique-characterization"
+        data-formula="F(p &amp; q &amp; F(r &amp; F(p &amp; q)))"
+        data-ap="p,q,r"
+        data-domain="transfinite">
+        Try in Workbench
+      </button>
+    </div>
+
+    <div class="example-card card" id="ex6">
+      <div class="example-header">
+        <span class="example-badge badge-fragment">Fragment</span>
+        <h3>Example 6 — Fragment membership</h3>
+      </div>
+      <div class="example-body">
+        <div class="example-row"><span class="ex-label">Formula:</span><code>F(p &amp; q)</code></div>
+        <div class="example-row"><span class="ex-label">Fragment:</span><code>FS, AND, OR, TOP, BOTTOM</code></div>
+        <div class="example-row"><span class="ex-label">Expected:</span>
+          <span class="badge badge-false">not in fragment</span>
+          <span class="hint-inline">(F is not in the fragment; use FS)</span>
+        </div>
+        <p class="example-desc">
+          The fragment <code>{FS, AND, OR, TOP, BOTTOM}</code> does not include
+          <code>F</code>. The formula uses <code>F</code>, so it is not in this fragment.
+          Try the extended fragment which includes F.
+        </p>
+      </div>
+      <button class="btn btn-secondary load-example-btn"
+        data-task="fragment"
+        data-formula="F(p &amp; q)"
+        data-ops="FS,AND,OR,TOP,BOTTOM">
+        Try in Workbench
+      </button>
+    </div>
+
+    <div class="example-card card" id="ex7">
+      <div class="example-header">
+        <span class="example-badge badge-satisfaction">Satisfaction</span>
+        <h3>Example 7 — Omega word</h3>
+      </div>
+      <div class="example-body">
+        <div class="example-row"><span class="ex-label">Formula:</span><code>G p</code></div>
+        <div class="example-row"><span class="ex-label">Word:</span><code>{p}^omega</code></div>
+        <div class="example-row"><span class="ex-label">Expected:</span>
+          <span class="badge badge-true">satisfied</span>
+        </div>
+        <p class="example-desc">
+          <code>G p</code> says <em>p holds globally</em>. In <code>{p}^omega</code>,
+          p holds at every position, so the formula is satisfied.
+        </p>
+      </div>
+      <button class="btn btn-secondary load-example-btn"
+        data-task="satisfaction"
+        data-formula="G p"
+        data-word="{p}^omega">
+        Try in Workbench
+      </button>
+    </div>
+
+    <div class="example-card card" id="ex8">
+      <div class="example-header">
+        <span class="example-badge badge-uc">Unique Characterization</span>
+        <h3>Example 8 — Simple FS</h3>
+      </div>
+      <div class="example-body">
+        <div class="example-row"><span class="ex-label">Formula:</span><code>FS p</code></div>
+        <div class="example-row"><span class="ex-label">AP:</span><code>p,q</code></div>
+        <div class="example-row"><span class="ex-label">Domain:</span>transfinite</div>
+        <p class="example-desc">
+          A simple strict-future formula. The transfinite characterization
+          construction should produce a compact sample.
+        </p>
+      </div>
+      <button class="btn btn-secondary load-example-btn"
+        data-task="unique-characterization"
+        data-formula="FS p"
+        data-ap="p,q"
+        data-domain="transfinite">
+        Try in Workbench
+      </button>
+    </div>
+
+    <div class="example-card card" id="ex9">
+      <div class="example-header">
+        <span class="example-badge badge-uc">Unique Characterization</span>
+        <h3>Example 9 — Challenge the Characterization</h3>
+      </div>
+      <div class="example-body">
+        <div class="example-row"><span class="ex-label">Formula:</span><code>F(p &amp; q)</code></div>
+        <div class="example-row"><span class="ex-label">AP:</span><code>p,q</code></div>
+        <div class="example-row"><span class="ex-label">Domain:</span>transfinite</div>
+        <p class="example-desc">
+          Construct the sample, then scroll to the new
+          <strong>Challenge the Characterization</strong> panel below the
+          examples and try these candidates:
+        </p>
+        <ul class="example-desc">
+          <li><code>F p</code> — does not fit; a negative example will flash
+              because it satisfies <code>F p</code> even though it is
+              labeled negative.</li>
+          <li><code>F(p &amp; q)</code> — fits every example and is in the
+              same fragment/AP, so the tool reports equivalence to the
+              target formula.</li>
+          <li><code>r</code> — uses a proposition outside the ambient AP
+              <code>{p,q}</code>, so even if it fit, no equivalence claim
+              would be made.</li>
+        </ul>
+      </div>
+      <button class="btn btn-secondary load-example-btn"
+        data-task="unique-characterization"
+        data-formula="F(p &amp; q)"
+        data-ap="p,q"
+        data-domain="transfinite">
+        Try in Workbench
+      </button>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('.load-example-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const params = new URLSearchParams();
+      if (btn.dataset.formula) params.set('formula', btn.dataset.formula);
+      if (btn.dataset.word)    params.set('word',    btn.dataset.word);
+      if (btn.dataset.source)  params.set('source',  btn.dataset.source);
+      if (btn.dataset.target)  params.set('target',  btn.dataset.target);
+      if (btn.dataset.ap)      params.set('ap',      btn.dataset.ap);
+      if (btn.dataset.domain)  params.set('domain',  btn.dataset.domain);
+      if (btn.dataset.ops)     params.set('ops',     btn.dataset.ops);
+      window.location.href = '/workbench?' + params.toString();
+    });
+  });
+</script>
+{% endblock %}

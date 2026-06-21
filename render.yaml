@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: ltl-workbench
+    runtime: docker
+    dockerfilePath: ./Site/Dockerfile
+    dockerContext: .
+    healthCheckPath: /
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"

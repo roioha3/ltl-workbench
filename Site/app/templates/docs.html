@@ -1,0 +1,828 @@
+{% extends "base.html" %}
+{% block title %}Documentation — LTL Library{% endblock %}
+
+{% block content %}
+<div class="container docs-container">
+  <h1 class="page-title">Documentation</h1>
+  <p class="page-subtitle">User documentation for the LTL Library: what it does, how to install it, formula and word syntax, Python usage, the JSON API, and known limitations.</p>
+
+  <div class="docs-back-home">
+    <a class="btn btn-secondary" href="/">&larr; Back to Home</a>
+  </div>
+
+  <nav class="docs-toc" aria-label="Table of contents">
+    <h2>Contents</h2>
+    <ol>
+      <li><a href="#overview">Library Overview</a></li>
+      <li><a href="#installation">Installation</a></li>
+      <li><a href="#formula-syntax">Formula Syntax</a></li>
+      <li><a href="#word-syntax">Word Syntax</a></li>
+      <li><a href="#python-usage">Python Usage Examples</a></li>
+      <li><a href="#result-objects">Result Objects</a></li>
+      <li><a href="#operations">Operations Reference</a></li>
+      <li><a href="#fragments">Fragment Reference</a></li>
+      <li><a href="#challenge">Challenge the Characterization</a></li>
+      <li><a href="#api">API Reference</a></li>
+      <li><a href="#limitations">Limitations</a></li>
+    </ol>
+  </nav>
+
+  <div class="docs-grid">
+
+    <!-- Overview -->
+    <section id="overview" class="doc-section card doc-section-full">
+      <h2>Library Overview</h2>
+      <p>
+        The LTL Library is a Python package for working with Linear Temporal Logic
+        formulas and the words that satisfy or refute them, with a focus on the
+        theory of <strong>unique characterization</strong> (teaching sets) from the
+        paper "Characterizing LTL Formulas by Examples". It supports:
+      </p>
+      <ul>
+        <li>Parsing LTL formulas and words from a compact text syntax.</li>
+        <li>Finite words, omega (infinite) words, and finitely presentable
+            transfinite words (finite prefixes interleaved with omega-repeating
+            periods).</li>
+        <li>Satisfaction checking of a formula against a word.</li>
+        <li>Syntactic fragment analysis — which operators a formula uses, and
+            whether a fragment is known to admit unique characterizations.</li>
+        <li>Unique-characterization theorem status (what the paper proves) and
+            construction status (what the implementation actually builds), kept
+            as two distinct layers so a formula can be theoretically
+            characterizable before a constructive algorithm exists for it.</li>
+        <li>Unique-characterization sample construction for the constructive
+            transfinite fragment.</li>
+        <li>Ordinary and free homomorphism checking between words.</li>
+        <li>Homomorphism-based pruning of redundant negative examples in a
+            constructed sample (the canonical positive set is always preserved
+            in full).</li>
+      </ul>
+      <p>
+        Finite and omega words are treated as special cases of regular ordinal
+        words by the homomorphism implementation: a finite word is a word with
+        no omega segment, and an omega word is a word ending in a single omega
+        segment. The same <code>leq_hom</code> / <code>leq_free_hom</code>
+        relation is used uniformly across all three word shapes.
+      </p>
+    </section>
+
+    <!-- Installation -->
+    <section id="installation" class="doc-section card doc-section-full">
+      <h2>Installation</h2>
+      <p>Install the library locally from the project folder in editable mode:</p>
+      <pre class="code-snippet"><code>cd LTL-Library
+python -m venv .venv
+source .venv/bin/activate
+pip install -e .</code></pre>
+      <p>
+        If you are working from the <strong>Site</strong> project (this web app),
+        it does not vendor the library — it imports the sibling
+        <code>LTL-Library</code> package through an editable dependency declared
+        in its own requirements. Set up the Site virtual environment the same
+        way and it will pick up changes you make to the library without
+        reinstalling.
+      </p>
+      <div class="note-box note-amber">
+        <strong>Linux / Spot note:</strong> Spot is needed for some omega-word
+        operations (satisfaction checking on pure omega words via
+        <code>Formula.satisfies</code>). Spot is a Linux-only C++ library that is
+        <em>not</em> distributed on PyPI for most platforms — do not try to
+        <code>pip install spot</code>; that installs an unrelated package with
+        the same name. The project's Docker image installs the real Spot on
+        Linux and exposes it to the Python virtual environment. Without Spot,
+        everything else in this library (parsing, fragment analysis,
+        homomorphism checks, finite/transfinite satisfaction via
+        <code>satisfies_transfinite</code>, and unique characterization) still
+        works.
+      </div>
+    </section>
+
+    <!-- Formula syntax -->
+    <section id="formula-syntax" class="doc-section card">
+      <h2>Formula Syntax</h2>
+      <p>
+        Formulas are written in a simple text syntax. Atomic propositions are
+        lowercase identifiers (letters, digits, underscores, starting with a letter).
+        Syntax below reflects the actual parser (<code>ltl.FormulaParser</code>) —
+        inspect <code>ltl/formula.py</code> if you need to confirm an edge case.
+      </p>
+
+      <h3>Atoms and Constants</h3>
+      <table class="syntax-table">
+        <thead><tr><th>Syntax</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>p</code></td><td>Atomic proposition <em>p</em></td></tr>
+          <tr><td><code>TRUE</code></td><td>Logical top (⊤)</td></tr>
+          <tr><td><code>FALSE</code></td><td>Logical bottom (⊥)</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Boolean Operators</h3>
+      <table class="syntax-table">
+        <thead><tr><th>Syntax</th><th>Operator</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><code>!p</code></td><td>Negation (NOT)</td><td>Prefix, highest precedence</td></tr>
+          <tr><td><code>p &amp; q</code></td><td>Conjunction (AND)</td><td></td></tr>
+          <tr><td><code>p | q</code></td><td>Disjunction (OR)</td><td></td></tr>
+          <tr><td><code>p =&gt; q</code></td><td>Implication</td><td>Lowest boolean precedence</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Temporal Operators</h3>
+      <table class="syntax-table">
+        <thead><tr><th>Syntax</th><th>Operator</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>X p</code></td><td>Next</td><td><em>p</em> holds at the next position</td></tr>
+          <tr><td><code>F p</code></td><td>Future (non-strict)</td><td><em>p</em> holds now or at some future position</td></tr>
+          <tr><td><code>FS p</code></td><td>Strict Future</td><td><em>p</em> holds at some <em>strictly later</em> position</td></tr>
+          <tr><td><code>G p</code></td><td>Global (non-strict)</td><td><em>p</em> holds at all positions from now on</td></tr>
+          <tr><td><code>GS p</code></td><td>Strict Global</td><td><em>p</em> holds at all positions strictly after now</td></tr>
+          <tr><td><code>p U q</code></td><td>Until</td><td><em>p</em> holds until <em>q</em> does</td></tr>
+          <tr><td><code>p R q</code></td><td>Release</td><td>Dual of Until</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Precedence (low to high)</h3>
+      <ol class="precedence-list">
+        <li><code>=&gt;</code> (right-associative)</li>
+        <li><code>|</code></li>
+        <li><code>&amp;</code></li>
+        <li><code>U</code>, <code>R</code></li>
+        <li>Unary: <code>!</code>, <code>X</code>, <code>F</code>, <code>FS</code>, <code>G</code>, <code>GS</code></li>
+      </ol>
+      <p>Use parentheses to override precedence.</p>
+
+      <h3>Examples</h3>
+      <div class="code-block-list">
+        <div class="code-block"><code>p</code></div>
+        <div class="code-block"><code>TRUE</code></div>
+        <div class="code-block"><code>FALSE</code></div>
+        <div class="code-block"><code>!p</code></div>
+        <div class="code-block"><code>p &amp; q</code></div>
+        <div class="code-block"><code>p | q</code></div>
+        <div class="code-block"><code>X p</code></div>
+        <div class="code-block"><code>F p</code></div>
+        <div class="code-block"><code>FS p</code></div>
+        <div class="code-block"><code>G p</code></div>
+        <div class="code-block"><code>p U q</code></div>
+        <div class="code-block"><code>F(p &amp; q)</code></div>
+        <div class="code-block"><code>F(p &amp; q &amp; F(r &amp; F(p &amp; q)))</code></div>
+      </div>
+    </section>
+
+    <!-- Word syntax -->
+    <section id="word-syntax" class="doc-section card">
+      <h2>Word Syntax</h2>
+      <p>
+        Words are sequences of <em>valuations</em>. Each valuation (letter) is a
+        set of atomic propositions enclosed in <code>{ }</code>, holding at one
+        position of the word.
+      </p>
+
+      <h3>Letters / Valuations</h3>
+      <table class="syntax-table">
+        <thead><tr><th>Syntax</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>{}</code></td><td>One position with the <strong>empty valuation</strong> — no proposition holds here. This is a real position, not the absence of one.</td></tr>
+          <tr><td><code>{p}</code></td><td>Only <em>p</em> holds</td></tr>
+          <tr><td><code>{p,q}</code></td><td>Both <em>p</em> and <em>q</em> hold</td></tr>
+        </tbody>
+      </table>
+      <div class="note-box note-indigo">
+        <code>{}</code> is <strong>not</strong> the same as the empty word. The
+        empty word has length zero (no positions at all); <code>{}</code> is a
+        word of length one whose single letter is the empty set of propositions.
+        Because the empty set is a subset of every label, <code>{}</code> may be
+        mapped onto by an ordinary homomorphism into <em>any</em> target letter
+        — it does not require the target to also be empty.
+      </div>
+
+      <h3>Concatenation</h3>
+      <p>
+        Writing valuations side-by-side concatenates them into a word with multiple positions.
+      </p>
+      <div class="code-block"><code>{}{p}{p,q}</code></div>
+      <p class="hint">A 3-position word: empty, then {p}, then {p,q}.</p>
+
+      <h3>Omega Repetition</h3>
+      <p>
+        The suffix <code>^omega</code> (or <code>^ω</code>) repeats a word (or a parenthesized
+        group) infinitely many times.
+      </p>
+      <div class="code-block-list">
+        <div class="code-block"><code>({p}{q})^omega</code> — infinite repetition of {p}{q}</div>
+        <div class="code-block"><code>{p}^omega</code> — {p} repeated infinitely (pure omega word)</div>
+      </div>
+
+      <h3>Transfinite Words</h3>
+      <p>
+        Transfinite words combine finite prefixes with omega segments, allowing
+        ordinal lengths beyond &omega;. These arise naturally in the unique
+        characterization construction.
+      </p>
+      <div class="code-block-list">
+        <div class="code-block"><code>{p}^omega{q}</code> — infinite {p}, then {q} at position &omega;</div>
+        <div class="code-block"><code>{p}^omega{q}^omega</code> — length &omega;·2</div>
+        <div class="code-block"><code>({p}{q})^omega{r}</code> — omega repetition, then {r}</div>
+      </div>
+
+      <h3>Summary</h3>
+      <table class="syntax-table">
+        <thead><tr><th>Word</th><th>Type</th><th>Length</th></tr></thead>
+        <tbody>
+          <tr><td><code>{}{p}{q}</code></td><td>Finite</td><td>3</td></tr>
+          <tr><td><code>({p}{q})^omega</code></td><td>Omega</td><td>&omega;</td></tr>
+          <tr><td><code>{p}^omega{q}</code></td><td>Transfinite</td><td>&omega;+1</td></tr>
+          <tr><td><code>{p}^omega{q}^omega</code></td><td>Transfinite</td><td>&omega;·2</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note-box note-amber">
+        The exact homomorphism checker (<code>homomorphism_exists</code>,
+        <code>leq_hom</code>, <code>leq_free_hom</code>) currently supports finite
+        concatenations of finite segments and omega repetitions of
+        <em>nonempty</em> finite periods — i.e. words of the shape
+        <code>FP&#8320; · OP&#8320;<sup>&omega;</sup> · FP&#8321; · OP&#8321;<sup>&omega;</sup> · … · FP<sub>m</sub></code>.
+        <strong>Nested omega expressions</strong> (an <code>^omega</code> whose
+        body itself contains an <code>^omega</code>) are not supported and
+        return <code>HomStatus.UNSUPPORTED</code> rather than a wrong answer.
+      </div>
+    </section>
+
+    <!-- Python usage -->
+    <section id="python-usage" class="doc-section card doc-section-full">
+      <h2>Python Usage Examples</h2>
+      <p>All examples below use the names actually exported from <code>ltl/__init__.py</code>.</p>
+
+      <h3>Parse a formula</h3>
+      <pre class="code-snippet"><code>from ltl import FormulaParser
+
+formula = FormulaParser().parse_string("F(p & q)")
+print(formula)
+# F((p) & (q))</code></pre>
+
+      <h3>Parse a word</h3>
+      <pre class="code-snippet"><code>from ltl import WordParser
+
+word = WordParser().parse_string("{}{p}{p,q}")
+print(word)</code></pre>
+
+      <h3>Check satisfaction</h3>
+      <p>
+        Use <code>Formula.satisfies_transfinite(word)</code> for finite and
+        transfinite words (pure Python, no Spot required). Use
+        <code>Formula.satisfies(word)</code> when you need to support pure omega
+        words via Spot.
+      </p>
+      <pre class="code-snippet"><code>from ltl import FormulaParser, WordParser
+
+formula = FormulaParser().parse_string("F(p & q)")
+word = WordParser().parse_string("{}{p}{p,q}")
+
+result = formula.satisfies_transfinite(word)
+print(result)
+# True</code></pre>
+
+      <h3>Check homomorphism</h3>
+      <pre class="code-snippet"><code>from ltl import homomorphism_exists, leq_hom, leq_free_hom
+
+source, target = "{}{p,q,r}", "{p,q}{p,q,r}"
+
+ordinary = homomorphism_exists(source, target, free=False)
+free     = homomorphism_exists(source, target, free=True)
+
+print(ordinary.exists, ordinary.status)   # True HomStatus.YES
+print(free.exists, free.status)           # True HomStatus.YES
+
+# Shorthand returning True/False/None (None = UNSUPPORTED, e.g. nested omega):
+print(leq_hom(source, target))       # True
+print(leq_free_hom(source, target))  # True</code></pre>
+      <p>
+        Ordinary homomorphism requires <code>h(0) = 0</code> (the source's first
+        position is anchored to the target's first position); the free variant
+        drops that constraint. In both cases, labels are compared by
+        <strong>subset inclusion</strong> (<code>u[i] ⊆ v[h(i)]</code>), and
+        <code>h</code> must be strictly increasing — it is allowed to skip target
+        positions.
+      </p>
+
+      <h3>Analyze fragment / theorem status</h3>
+      <pre class="code-snippet"><code>from ltl import (
+    FormulaParser, Fragment, ExampleDomain,
+    operators_of, theorem_status_for_fragment,
+)
+
+formula = FormulaParser().parse_string("F(p & q)")
+ap = frozenset({"p", "q"})
+
+ops = operators_of(formula)              # smallest fragment used by the formula
+fragment = Fragment(frozenset(ops), ap)
+
+status, reason, theorem_ref = theorem_status_for_fragment(
+    fragment, ExampleDomain.FINITE, ap,
+)
+print(status, reason)
+# TheoremStatus.DOES_NOT_ADMIT  "Fragment is not a subset of any maximal ..."</code></pre>
+      <p>
+        Call <code>theorem_status_for_fragment</code> with
+        <code>ExampleDomain.FINITE</code>, <code>ExampleDomain.OMEGA</code>,
+        <code>ExampleDomain.TRANSFINITE</code>, or
+        <code>ExampleDomain.SCHEMATIC_FINITE</code> to get the finite, omega,
+        transfinite, or schematic-finite theorem status respectively.
+      </p>
+
+      <h3>Construct a unique characterization</h3>
+      <pre class="code-snippet"><code>from ltl import unique_characterization, ExampleDomain, FormulaParser
+
+formula = FormulaParser().parse_string("F(p & q & F(r & F(p & q)))")
+
+result = unique_characterization(
+    formula,
+    ap={"p", "q", "r"},
+    domain=ExampleDomain.TRANSFINITE,
+    prune_examples=True,  # default
+)
+
+print(result.theorem_status, result.construction_status)
+print(len(result.positive_examples), len(result.negative_examples))</code></pre>
+      <p>
+        <code>prune_examples</code> is a single boolean (default <code>True</code>).
+        The tool <strong>never prunes positive examples</strong> — the full
+        canonical positive set produced by the paper's E<sub>can</sub>
+        construction is always returned unchanged.
+      </p>
+      <ul>
+        <li><code>prune_examples=False</code> — no pruning; displays the raw construction.</li>
+        <li><code>prune_examples=True</code> (default) — keeps all canonical positive
+            examples and removes negative examples that are already covered by a
+            larger negative example: if <code>f1 ≤<sub>hom</sub> f2</code>, then
+            <code>f1</code> is removed because every word covered by <code>f1</code>
+            is also covered by <code>f2</code>. The retained negatives are the
+            homomorphism-maximal ones.</li>
+      </ul>
+      <p>
+        Negative pruning uses ordinary homomorphism: <code>h(0)=0</code>, labels
+        compared by subset inclusion, and a strictly increasing position map.
+      </p>
+    </section>
+
+    <!-- Result objects -->
+    <section id="result-objects" class="doc-section card doc-section-full">
+      <h2>Result Objects</h2>
+
+      <h3>Unique characterization (<code>CharacterizationResult</code>)</h3>
+      <table class="syntax-table">
+        <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>theorem_status</code></td><td>What the paper proves for this fragment: <code>ADMITS</code>, <code>DOES_NOT_ADMIT</code>, or <code>UNKNOWN</code>.</td></tr>
+          <tr><td><code>construction_status</code></td><td>What this implementation does: <code>CONSTRUCTED</code>, <code>NOT_IMPLEMENTED</code>, <code>UNSUPPORTED</code>, or <code>FAILED</code>.</td></tr>
+          <tr><td><code>positive_examples</code> / <code>negative_examples</code></td><td>Lists of <code>LabeledExample</code> (a word/example plus its <code>"+"</code> or <code>"-"</code> label).</td></tr>
+          <tr><td><code>pruning</code></td><td>A <code>PruningSummary</code> describing what pruning was applied (mode, raw/final counts, removed examples, certificates).</td></tr>
+          <tr><td><code>reason</code></td><td>Human-readable summary of the overall result.</td></tr>
+        </tbody>
+      </table>
+
+      <div class="note-box note-indigo">
+        <strong>Theorem: ADMITS</strong> + <strong>Construction: NOT IMPLEMENTED</strong> means
+        the mathematical existence result is known (the paper proves a teaching
+        set exists), but the software does not yet construct one for this
+        fragment — it is a software gap, not a mathematical impossibility.
+      </div>
+
+      <h3>Homomorphism (<code>HomomorphismResult</code>)</h3>
+      <table class="syntax-table">
+        <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr><td><code>status</code></td><td><code>HomStatus.YES</code>, <code>HomStatus.NO</code>, or <code>HomStatus.UNSUPPORTED</code> (e.g. nested omega) — never silently <code>False</code> on unsupported input.</td></tr>
+          <tr><td><code>exists</code></td><td><code>True</code> / <code>False</code> / <code>None</code> (mirrors <code>status</code>).</td></tr>
+          <tr><td><code>free</code></td><td>Whether the free (unanchored) variant was checked.</td></tr>
+          <tr><td><code>source_type</code> / <code>target_type</code></td><td><code>"finite"</code>, <code>"omega"</code>, or <code>"transfinite"</code>.</td></tr>
+          <tr><td><code>normalized_source</code> / <code>normalized_target</code></td><td>Pretty-printed normal form of each word.</td></tr>
+          <tr><td><code>reason</code></td><td>Human-readable explanation of the result.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Operations reference -->
+    <section id="operations" class="doc-section card">
+      <h2>Operations</h2>
+
+      <h3>Parse Formula</h3>
+      <p>Parses a formula string and returns the AST as a string, the operators used, and the atomic propositions.</p>
+
+      <h3>Check Satisfaction</h3>
+      <p>Checks whether <em>word ⊨ formula</em>.</p>
+      <ul>
+        <li><strong>Finite words</strong>: evaluated using the library's transfinite semantics (no Spot required).</li>
+        <li><strong>Omega words</strong>: evaluated using the library's transfinite semantics (no Spot required).</li>
+        <li><strong>Transfinite words</strong>: evaluated using the library's ordinal model (no Spot required).</li>
+      </ul>
+      <div class="note-box note-amber">
+        Transfinite satisfaction is only supported for formulas in the supported fragment.
+        The library will return an error for formulas outside this scope.
+      </div>
+
+      <h3>Check Homomorphism</h3>
+      <p>
+        Given two words <em>u</em> and <em>v</em>, checks whether <em>u ≤<sub>hom</sub> v</em>:
+        there exists a strictly increasing function <em>h: positions(u) → positions(v)</em>
+        with <code>h(0)=0</code> and <code>u[i] ⊆ v[h(i)]</code>. The paper's
+        ordinary homomorphism does <strong>not</strong> require equal labels,
+        identity alignment (<code>h(i)=i</code>), or that <code>{}</code> map
+        only to <code>{}</code> — since <code>{}</code> is the empty set, it is
+        a subset of every label and may map to any target letter.
+      </p>
+      <p>The <em>free</em> variant drops the <code>h(0)=0</code> constraint.</p>
+
+      <h3>Check Fragment</h3>
+      <p>
+        Given a formula and a set of allowed operators, determines whether the
+        formula only uses operators from that set (ignoring ATOM). Also reports:
+      </p>
+      <ul>
+        <li>whether the fragment admits finite-word characterizations,</li>
+        <li>whether it admits omega-word characterizations.</li>
+      </ul>
+
+      <h3>Unique Characterization</h3>
+      <p>
+        Attempts to construct a set of labeled examples that uniquely characterizes the formula.
+        The result is conservative: it will return <strong>UNSUPPORTED</strong>,
+        <strong>UNKNOWN</strong>, or <strong>FRAGMENT_DOES_NOT_ADMIT</strong>
+        when no theorem applies — never a false positive.
+      </p>
+      <p>
+        The tool preserves the full canonical positive set produced by
+        E<sub>can</sub> — <strong>positive examples are never pruned</strong>.
+        The constructed sample's negative examples can optionally be pruned
+        (see <a href="#python-usage">Python Usage Examples</a> for the API,
+        and the Formula Workbench for the interactive checkbox):
+      </p>
+      <table class="syntax-table">
+        <thead><tr><th><code>prune_examples</code></th><th>Behavior</th></tr></thead>
+        <tbody>
+          <tr><td><code>False</code></td><td>No pruning; shows the raw construction (all positive and all negative examples).</td></tr>
+          <tr><td><code>True</code> (default)</td><td>Keeps all canonical positive examples; prunes negative examples to the homomorphism-maximal ones: if <code>f1 ≤<sub>hom</sub> f2</code>, <code>f1</code> is removed because every word it covers is also covered by <code>f2</code>.</td></tr>
+        </tbody>
+      </table>
+      <table class="syntax-table">
+        <thead><tr><th>Status</th><th>Meaning</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><code>characterizable_and_constructed</code></td>
+            <td>Sample was built and validated. ✓</td>
+          </tr>
+          <tr>
+            <td><code>fragment_admits_but_construction_not_implemented</code></td>
+            <td>Theory says it works but no code yet.</td>
+          </tr>
+          <tr>
+            <td><code>fragment_does_not_admit</code></td>
+            <td>Fragment-level impossibility (not specific to this formula).</td>
+          </tr>
+          <tr>
+            <td><code>unsupported</code></td>
+            <td>Formula/domain outside implemented scope.</td>
+          </tr>
+          <tr>
+            <td><code>unknown</code></td>
+            <td>No theorem applies. Result unknown.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Challenge the Characterization -->
+    <section id="challenge" class="doc-section card doc-section-full">
+      <h2>Challenge the Characterization</h2>
+      <p>
+        Once the Formula Workbench has constructed a sample
+        S = (E<sup>+</sup>, E<sup>-</sup>) for a target formula, the
+        <strong>Challenge the Characterization</strong> panel lets you enter a
+        different candidate formula and test it against that exact sample:
+      </p>
+      <ol>
+        <li>Enter a target formula in the Workbench.</li>
+        <li>Construct its characterization sample.</li>
+        <li>Enter a candidate formula in the Challenge panel.</li>
+        <li>Click <strong>Test Against Sample</strong> (or press Enter).</li>
+        <li>Distinguishing examples are highlighted on the displayed chips.</li>
+      </ol>
+      <p>
+        A candidate <em>fits</em> the sample when every positive example
+        satisfies it and every negative example does not. If it does not fit,
+        the violating example chips flash briefly and are also listed as text
+        (positive examples that the candidate fails to satisfy, and negative
+        examples that the candidate satisfies even though they are labeled
+        negative).
+      </p>
+      <p>
+        If the candidate fits the sample, the conclusion drawn depends on
+        whether it stays inside the construction's
+        <strong>fragment</strong> and <strong>ambient AP</strong>:
+      </p>
+      <ul>
+        <li>
+          Inside both: by the unique-characterization guarantee, the
+          candidate is <strong>equivalent to the target formula</strong> in
+          the selected domain.
+        </li>
+        <li>
+          Outside either: fitting the sample is not evidence of equivalence
+          — the guarantee only applies relative to the fragment and AP for
+          which the sample was constructed. No equivalence claim is made.
+        </li>
+      </ul>
+      <p>
+        The check runs against finite, omega, and concrete transfinite
+        examples exactly. Schematic finite examples (the <code>*</code>
+        wildcard standing in for an omega-repeated block) cannot yet be
+        checked exactly — fitting a schematic example requires verifying
+        every word the schema represents, not one instance — so the
+        Workbench reports <code>UNSUPPORTED</code> rather than an
+        approximate answer in that case.
+      </p>
+      <p>
+        The sample tested is always the one currently on screen. If the
+        target formula, AP, domain, or pruning setting changes after
+        construction, the sample and the Challenge panel are cleared so a
+        candidate is never tested against a stale sample.
+      </p>
+    </section>
+
+    <!-- Fragments reference -->
+    <section id="fragments" class="doc-section card">
+      <h2>Fragment Reference</h2>
+
+      <h3>Monotone Transfinite Fragment</h3>
+      <p>
+        <code>LTL<sub>{FS, AND, OR, TOP, BOTTOM}</sub></code>
+        — The core fragment for the constructive transfinite characterization.
+        Formulas in this fragment admit transfinite unique characterizations.
+      </p>
+
+      <h3>Extended Monotone Transfinite Fragment</h3>
+      <p>
+        <code>LTL<sub>{F, FS, AND, OR, TOP, BOTTOM}</sub></code>
+        — Adds F (non-strict future) via normalization F φ → φ OR FS φ.
+        This is the fragment implemented in <code>transfinite_characterization</code>.
+      </p>
+
+      <h3>Six Maximal Finite-Word Fragments</h3>
+      <p>Over alphabets with |AP| ≥ 2, there are exactly six maximal fragments
+      that admit finite-word characterizations:</p>
+      <ol>
+        <li><code>{FS, X, AND, TOP}</code></li>
+        <li><code>{F, OR, TOP, BOTTOM}</code></li>
+        <li><code>{F, NOT, TOP, BOTTOM}</code></li>
+        <li><code>{F, FS, X, TOP}</code></li>
+        <li><code>{X, NOT}</code></li>
+        <li><code>{FS, NOT}</code></li>
+      </ol>
+
+      <h3>Omega Fragment</h3>
+      <p>
+        <code>LTL<sub>{X, AND, OR, TOP, BOTTOM}</sub></code>
+        — admits finite characterizations over words of length ≤ &omega;
+        and over words of length exactly &omega;.
+      </p>
+    </section>
+
+    <!-- API reference -->
+    <section id="api" class="doc-section card doc-section-full">
+      <h2>API Reference</h2>
+      <p>
+        The Site exposes the library through a small JSON API under
+        <code>/api</code>. Interactive, auto-generated API documentation
+        (Swagger UI) is available at
+        <a href="/api/docs">/api/docs</a> (ReDoc at <a href="/api/redoc">/api/redoc</a>).
+        The endpoints below are summarized for quick reference.
+      </p>
+
+      <details class="docs-collapsible" open>
+        <summary>POST /api/parse-formula</summary>
+        <p>Parses a formula and returns its AST string, operators, and atomic propositions.</p>
+        <pre class="code-snippet"><code>// Request
+{ "formula": "F(p & q)" }
+
+// Response
+{
+  "ok": true,
+  "result": {
+    "formula": "F((p) & (q))",
+    "operators": ["AND", "ATOM", "F"],
+    "atomic_propositions": ["p", "q"]
+  },
+  "warnings": [],
+  "error": null
+}</code></pre>
+      </details>
+
+      <details class="docs-collapsible">
+        <summary>POST /api/analyze-formula</summary>
+        <p>Parses a formula and reports its fragment plus theorem status across the finite, omega, and transfinite domains in one call.</p>
+        <pre class="code-snippet"><code>// Request
+{ "formula": "F(p & q)", "ap": "p,q" }
+
+// Response (abridged)
+{
+  "ok": true,
+  "result": {
+    "formula": "F((p) & (q))",
+    "fragment_operators": ["AND", "F"],
+    "domains": {
+      "finite":      { "theorem_status": "does_not_admit", "...": "..." },
+      "omega":       { "theorem_status": "unknown", "...": "..." },
+      "transfinite": { "theorem_status": "admits", "...": "..." }
+    }
+  }
+}</code></pre>
+      </details>
+
+      <details class="docs-collapsible">
+        <summary>POST /api/satisfaction</summary>
+        <p>Checks whether a word satisfies a formula.</p>
+        <pre class="code-snippet"><code>// Request
+{ "formula": "F(p & q)", "word": "{}{p}{p,q}" }
+
+// Response
+{
+  "ok": true,
+  "result": {
+    "satisfies": true,
+    "formula": "F((p) & (q))",
+    "word_type": "finite",
+    "word": "{}{p}{p,q}"
+  }
+}</code></pre>
+      </details>
+
+      <details class="docs-collapsible">
+        <summary>POST /api/homomorphism</summary>
+        <p>Checks ordinary or free homomorphism between two words.</p>
+        <pre class="code-snippet"><code>// Request
+{ "source": "{p}{q}", "target": "{p}{r}{q}", "free": false }
+
+// Response
+{
+  "ok": true,
+  "result": {
+    "homomorphism_exists": true,
+    "status": "yes",
+    "hom_type": "anchored homomorphism (h(0)=0)",
+    "source_type": "finite",
+    "target_type": "finite",
+    "normalized_source": "{p}{q}",
+    "normalized_target": "{p}{r}{q}",
+    "reason": "The source word can be embedded into the target while preserving order and proposition labels."
+  }
+}</code></pre>
+      </details>
+
+      <details class="docs-collapsible">
+        <summary>POST /api/fragment</summary>
+        <p>Checks whether a formula's operators are a subset of a given operator set.</p>
+        <pre class="code-snippet"><code>// Request
+{ "formula": "F(p & q)", "operators": ["AND", "F", "ATOM"] }
+
+// Response
+{
+  "ok": true,
+  "result": {
+    "in_fragment": true,
+    "formula_operators": ["AND", "ATOM", "F"],
+    "fragment_operators": ["AND", "F"],
+    "missing_operators": [],
+    "finite_admits_characterizations": false,
+    "omega_admits_characterizations": false
+  }
+}</code></pre>
+      </details>
+
+      <details class="docs-collapsible">
+        <summary>POST /api/unique-characterization</summary>
+        <p>Constructs a unique-characterization sample for a formula, with optional pruning.</p>
+        <pre class="code-snippet"><code>// Request
+{
+  "formula": "F(p & q & F(r & F(p & q)))",
+  "ap": "p,q,r",
+  "domain": "transfinite",
+  "prune_examples": true
+}
+
+// Response (abridged)
+{
+  "ok": true,
+  "result": {
+    "theorem_status": "admits",
+    "construction_status": "constructed",
+    "positive_examples": ["{p,q,r}", "{}{p,q,r}", "..."],
+    "negative_examples": ["...", "...", "..."],
+    "pruning": {
+      "enabled": true,
+      "raw_positive_count": 6,
+      "raw_negative_count": 21,
+      "final_positive_count": 6,
+      "final_negative_count": 3,
+      "removed_positive_count": 0,
+      "removed_negative_count": 18
+    }
+  }
+}</code></pre>
+        <p>
+          <code>prune_examples</code> is a boolean, default <code>true</code>.
+          <code>false</code> disables pruning entirely (raw construction);
+          <code>true</code> prunes redundant negative examples only — positive
+          examples are never pruned, so <code>final_positive_count</code> always
+          equals <code>raw_positive_count</code> and <code>removed_positive_count</code>
+          is always <code>0</code>.
+        </p>
+      </details>
+
+      <details class="docs-collapsible">
+        <summary>POST /api/check-sample-fit</summary>
+        <p>
+          Checks whether a candidate formula fits an already-constructed
+          characterization sample, using the exact positive/negative example
+          strings currently displayed (so the returned indices line up with
+          the visible chips).
+        </p>
+        <pre class="code-snippet"><code>// Request
+{
+  "target_formula": "F(p & q)",
+  "candidate_formula": "F p",
+  "ap": ["p", "q"],
+  "domain": "transfinite",
+  "positive_examples": ["{p,q}", "{}{p,q}"],
+  "negative_examples": ["{p}·({p}·{q})^ω", "{q}·({p}·{q})^ω"]
+}
+
+// Response
+{
+  "ok": true,
+  "result": {
+    "status": "does_not_fit",
+    "fits_sample": false,
+    "candidate_formula": "F(p)",
+    "candidate_in_target_fragment": true,
+    "candidate_uses_only_ambient_ap": true,
+    "positive_violations": [],
+    "negative_violations": [0, 1],
+    "total_violations": 2,
+    "positive_results": ["..."],
+    "negative_results": ["..."],
+    "explanation": "The candidate formula does not fit the characterization sample. 2 examples distinguish it from the target formula."
+  }
+}</code></pre>
+        <p>
+          <code>status</code> is one of <code>fits</code>,
+          <code>does_not_fit</code>, <code>unsupported</code> (schematic
+          examples — exact checking not implemented), or <code>failed</code>
+          (parse error in the candidate formula or an example). At most 500
+          examples per label are accepted, each up to 500 characters.
+        </p>
+      </details>
+    </section>
+
+    <!-- Limitations -->
+    <section id="limitations" class="doc-section card doc-section-full">
+      <h2>Limitations</h2>
+      <ul>
+        <li>Arbitrary countable ordinal words are not represented — only
+            finitely presentable transfinite words (finite segments interleaved
+            with finitely many omega-repeating periods).</li>
+        <li>Nested omega expressions (an <code>^omega</code> whose body contains
+            another <code>^omega</code>) may return <code>UNSUPPORTED</code>
+            rather than a definitive answer.</li>
+        <li>Omega-word satisfaction via <code>Formula.satisfies</code> may
+            require Spot, which is Linux-only and not on PyPI.</li>
+        <li>Some theorem-positive domains still have no implemented
+            construction (<code>construction_status = NOT_IMPLEMENTED</code>)
+            even though the theorem says characterization is possible.</li>
+        <li>Construction and pruning can be expensive for large formulas or
+            example sets — pruning is skipped above
+            <code>MAX_PRUNING_EXAMPLES</code> (500) and the raw sample is kept.</li>
+        <li>Theorem results are <strong>fragment-level</strong>: a
+            <code>DOES_NOT_ADMIT</code> result means the fragment as a whole
+            does not admit characterizations, not that this specific formula
+            provably lacks a teaching set.</li>
+        <li><strong>Challenge the Characterization</strong> cannot exactly
+            check a candidate against schematic finite examples (the
+            <code>*</code> wildcard) — doing so exactly would require
+            checking every word the schema represents, and no such checker
+            is implemented yet, so the tool reports <code>UNSUPPORTED</code>
+            rather than testing one arbitrary instance.</li>
+        <li>Fitting a finite, displayed sample is not by itself a proof of
+            equivalence — the unique-characterization guarantee only
+            applies when the candidate stays inside the fragment and
+            ambient AP for which the sample was constructed.</li>
+      </ul>
+    </section>
+
+  </div>
+
+  <div class="docs-back-home">
+    <a class="btn btn-secondary" href="/">&larr; Back to Home</a>
+  </div>
+</div>
+{% endblock %}

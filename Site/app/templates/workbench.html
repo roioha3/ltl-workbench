@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block title %}Formula Workbench — LTL Library{% endblock %}
+
+{% block content %}
+<div class="container wb-container">
+  <h1 class="page-title">Formula Workbench</h1>
+  <p class="page-subtitle">Type a formula. The workbench analyzes it automatically as you type.</p>
+
+  <!-- ── Formula + AP input ── -->
+  <div class="card wb-formula-input-card">
+    <div class="form-group">
+      <label for="wb-formula">LTL Formula</label>
+      <input type="text" id="wb-formula" class="form-control wb-formula-text"
+             placeholder="e.g. F(p &amp; q)   or   X p   or   p U q"
+             autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="form-group">
+      <label for="wb-ap">Atomic propositions / alphabet <span class="hint-inline">(optional)</span></label>
+      <input type="text" id="wb-ap" class="form-control" placeholder="p,q,r"
+             autocomplete="off" spellcheck="false" />
+      <span class="hint">
+        The full alphabet allowed in competing formulas, not only the propositions that occur in the
+        current formula. Leave empty to infer the alphabet from the formula.
+      </span>
+    </div>
+    <div id="wb-analyzing" class="wb-analyzing-indicator hidden">Analyzing formula…</div>
+  </div>
+
+  <!-- ── Empty state placeholder ── -->
+  <div id="wb-empty-state" class="wb-empty-state">
+    Enter an LTL formula to begin.
+  </div>
+
+  <!-- ── Current formula panel ── -->
+  <div id="wb-formula-panel" class="card wb-formula-panel hidden">
+    <h2 class="wb-section-title">Current Formula</h2>
+    <div class="wb-panel-row wb-panel-headline">
+      <span class="wb-panel-key">Parsed formula</span>
+      <span id="wb-panel-formula" class="wb-formula-display">—</span>
+    </div>
+    <div class="wb-panel-grid">
+      <div class="wb-panel-cell">
+        <span class="wb-panel-key">Atomic propositions</span>
+        <span id="wb-panel-aps">—</span>
+      </div>
+      <div class="wb-panel-cell">
+        <span class="wb-panel-key">Smallest fragment</span>
+        <span id="wb-panel-frag">—</span>
+      </div>
+    </div>
+
+    <h3 class="wb-subsection-title">Unique Characterization Status</h3>
+    <div class="wb-domain-cards">
+      <div class="wb-domain-card" id="wb-domain-finite">
+        <div class="wb-domain-title">Finite words</div>
+        <div class="wb-domain-status">—</div>
+        <div class="wb-domain-reason"></div>
+      </div>
+      <div class="wb-domain-card" id="wb-domain-omega">
+        <div class="wb-domain-title">Omega words</div>
+        <div class="wb-domain-status">—</div>
+        <div class="wb-domain-reason"></div>
+      </div>
+      <div class="wb-domain-card" id="wb-domain-transfinite">
+        <div class="wb-domain-title">Transfinite words</div>
+        <div class="wb-domain-status">—</div>
+        <div class="wb-domain-reason"></div>
+      </div>
+    </div>
+    <div id="wb-ap-hint" class="wb-hint-ap-field hidden"></div>
+  </div>
+
+  <!-- ── Error panel ── -->
+  <div id="wb-formula-error" class="note-box note-red hidden">
+    <strong>Parse error:</strong> <span id="wb-formula-error-msg"></span>
+  </div>
+
+  <!-- ── Workbench sections ── -->
+  <div class="wb-sections">
+
+    <!-- Satisfaction -->
+    <div class="card wb-section">
+      <h2 class="wb-section-title">Check Satisfaction</h2>
+      <p class="wb-section-desc">Does the current formula hold on a given word?</p>
+      <div class="form-group">
+        <label for="wb-sat-word">Word</label>
+        <input type="text" id="wb-sat-word" class="form-control"
+               placeholder="{}{}{p}" autocomplete="off" spellcheck="false" />
+        <span class="hint">
+          Finite: <code>{}{p}{p,q}</code> &nbsp;|&nbsp;
+          Omega: <code>({p})^omega</code> &nbsp;|&nbsp;
+          Transfinite: <code>{p}^omega{q}</code>
+        </span>
+      </div>
+      <button id="wb-sat-btn" class="btn btn-primary" disabled>Check Satisfaction</button>
+      <div id="wb-sat-result" class="wb-result-area"></div>
+    </div>
+
+    <!-- Unique Characterization -->
+    <div class="card wb-section wb-section-wide">
+      <h2 class="wb-section-title">Construct Unique Characterization</h2>
+      <p class="wb-section-desc">
+        Build positive and negative example words that uniquely characterize the formula
+        within its fragment. Uses the formula and alphabet entered above.
+        Once a sample is constructed, a "Challenge the Characterization" panel appears
+        below the examples, letting you test another formula against the same sample.
+      </p>
+      <div class="form-group">
+        <label for="wb-uc-domain">Example domain</label>
+        <select id="wb-uc-domain" class="form-control">
+          <option value="transfinite">Transfinite</option>
+          <option value="schematic_finite">Schematic Finite</option>
+          <option value="finite">Finite</option>
+          <option value="omega">Omega</option>
+        </select>
+      </div>
+      <div class="form-group form-group-inline">
+        <input type="checkbox" id="wb-uc-prune" checked />
+        <label for="wb-uc-prune">Prune redundant negative examples</label>
+      </div>
+      <p class="hint wb-uc-prune-hint">
+        Pruning keeps all canonical positive examples and removes negative examples
+        that are already covered by a larger negative example under ordinary
+        homomorphism.
+      </p>
+      <div id="wb-uc-stale" class="wb-stale-notice hidden">
+        The formula changed. Click Construct again to generate examples for the new formula.
+      </div>
+      <button id="wb-uc-btn" class="btn btn-primary" disabled>Construct</button>
+      <div id="wb-uc-result" class="wb-result-area"></div>
+    </div>
+
+    <!-- Homomorphism -->
+    <div class="card wb-section">
+      <h2 class="wb-section-title">Check Homomorphism</h2>
+      <p class="wb-section-desc">
+        Check whether an order-preserving homomorphism exists between two finite, omega,
+        or supported transfinite words.
+      </p>
+      <p class="wb-section-desc">
+        The source and target may have different word types and different ordinal lengths.
+        This check is independent of the current formula.
+      </p>
+      <div class="form-group">
+        <label for="wb-hom-source">Source word</label>
+        <input type="text" id="wb-hom-source" class="form-control"
+               placeholder="{p}{q}" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="form-group">
+        <label for="wb-hom-target">Target word</label>
+        <input type="text" id="wb-hom-target" class="form-control"
+               placeholder="{p}{r}{q}" autocomplete="off" spellcheck="false" />
+      </div>
+      <div class="form-group form-group-inline">
+        <input type="checkbox" id="wb-hom-free" />
+        <label for="wb-hom-free">Free homomorphism</label>
+      </div>
+      <p class="hint">
+        Ordinary homomorphism requires the first source position to map to the first
+        target position, h(0)=0. Free homomorphism removes this requirement.
+      </p>
+      <span class="hint">
+        Finite: <code>{p}{q}</code> &nbsp;|&nbsp;
+        Omega: <code>({p}{q})^omega</code> &nbsp;|&nbsp;
+        Transfinite: <code>{p}^omega{q}{r}^omega</code>
+      </span>
+      <button id="wb-hom-btn" class="btn btn-primary wb-hom-submit">Check Homomorphism</button>
+      <div id="wb-hom-result" class="wb-result-area"></div>
+    </div>
+
+  </div><!-- /.wb-sections -->
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="/static/js/workbench.js"></script>
+{% endblock %}

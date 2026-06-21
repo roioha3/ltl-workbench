@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ltl-library"
+version = "0.1.0"
+description = "A Python library for Linear Temporal Logic"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+include = ["ltl*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

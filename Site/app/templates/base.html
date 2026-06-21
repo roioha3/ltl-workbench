@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}LTL Library{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <nav class="navbar">
+    <a class="nav-brand" href="/">LTL Library</a>
+    <ul class="nav-links">
+      <li><a href="/" {% if request.url.path == "/" %}class="active"{% endif %}>Home</a></li>
+      <li><a href="/preliminaries" {% if request.url.path == "/preliminaries" %}class="active"{% endif %}>Preliminaries</a></li>
+      <li><a href="/workbench" {% if request.url.path == "/workbench" %}class="active"{% endif %}>Formula Workbench</a></li>
+      <li><a href="/examples" {% if request.url.path == "/examples" %}class="active"{% endif %}>Examples</a></li>
+      <li><a href="/docs" {% if request.url.path == "/docs" %}class="active"{% endif %}>Docs</a></li>
+      <li><a href="/about" {% if request.url.path == "/about" %}class="active"{% endif %}>About</a></li>
+    </ul>
+  </nav>
+
+  <main class="main-content">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <p>LTL Library &mdash; Research &amp; Teaching Tool for Linear Temporal Logic</p>
+  </footer>
+
+  {% block scripts %}{% endblock %}
+</body>
+</html>

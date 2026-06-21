@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}LTL Library — Home{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="hero-inner">
+    <h1 class="hero-title">Linear Temporal Logic<br><span class="accent">Library</span></h1>
+    <p class="hero-subtitle">
+      A Python library and interactive tool for LTL formulas, word semantics,
+      fragments, homomorphisms, and unique characterization by examples.
+    </p>
+    <div class="hero-actions">
+      <a href="/workbench" class="btn btn-primary">Open Workbench</a>
+      <a href="/docs" class="btn btn-secondary">Read the Docs</a>
+    </div>
+  </div>
+</section>
+
+<section class="features">
+  <div class="container">
+    <h2 class="section-title">What the library can do</h2>
+    <div class="card-grid">
+
+      <div class="card">
+        <div class="card-icon">&#x03C6;</div>
+        <h3>LTL Formulas</h3>
+        <p>
+          Parse and analyze Linear Temporal Logic formulas with operators
+          <code>F</code>, <code>G</code>, <code>X</code>, <code>FS</code>,
+          <code>GS</code>, <code>U</code>, <code>R</code>, <code>&amp;</code>,
+          <code>|</code>, <code>!</code>, and logical constants.
+        </p>
+        <p class="example-line">e.g. <code>F(p &amp; q)</code>, <code>G(!p | X q)</code></p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">&#x1D4CC;</div>
+        <h3>Finite Words</h3>
+        <p>
+          Work with finite words over propositional alphabets.
+          Each position is a valuation — a set of propositions that hold at that point.
+        </p>
+        <p class="example-line">e.g. <code>{}{p}{p,q}</code></p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">&omega;</div>
+        <h3>Omega / Infinite Words</h3>
+        <p>
+          Handle infinite words using the <code>^omega</code> notation for
+          periodic repetition. Satisfaction uses pure-Python transfinite semantics
+          (no external Spot library needed).
+        </p>
+        <p class="example-line">e.g. <code>({p}{q})^omega</code></p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">&#x03A9;</div>
+        <h3>Transfinite Words</h3>
+        <p>
+          Support for transfinite words — words of ordinal length beyond &omega;.
+          These arise in the context of unique characterization theorems.
+        </p>
+        <p class="example-line">e.g. <code>{p}^omega{q}</code> (length &omega;+1)</p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">&#x22A8;</div>
+        <h3>Satisfaction Checking</h3>
+        <p>
+          Check whether a formula is satisfied by a word.
+          Finite words use a reduction to omega-word semantics via Spot.
+          Transfinite words use the library's own ordinal model.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">&#x2192;</div>
+        <h3>Homomorphism</h3>
+        <p>
+          Check whether an order-preserving homomorphism (a strictly increasing,
+          label-monotone embedding) exists between two finite, omega, or supported
+          transfinite words — the fundamental preorder underlying LTL characterization theory.
+        </p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">&#x2286;</div>
+        <h3>Fragments</h3>
+        <p>
+          Classify formulas by their operator set and check membership in
+          named LTL fragments. Determine whether a fragment admits finite
+          characterizations over finite, omega, or transfinite words.
+        </p>
+        <p class="example-line">e.g. the monotone transfinite fragment <code>{FS, AND, OR, TOP, BOT}</code></p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">&#x2605;</div>
+        <h3>Unique Characterization</h3>
+        <p>
+          Construct a set of positive and negative word examples that
+          <em>uniquely characterizes</em> a formula — i.e., a teaching set
+          that no other formula in the same fragment is consistent with.
+        </p>
+        <p class="example-line">Based on: <em>Characterizing LTL Formulas by Examples</em></p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section class="cta-section">
+  <div class="container cta-inner">
+    <h2>Try it now</h2>
+    <p>
+      Open the interactive playground to parse formulas, check satisfaction,
+      explore homomorphisms, and construct unique characterization examples.
+    </p>
+    <a href="/workbench" class="btn btn-primary btn-large">Go to Workbench &rarr;</a>
+  </div>
+</section>
+{% endblock %}
