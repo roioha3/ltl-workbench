@@ -2,6 +2,7 @@ services:
   - type: web
     name: ltl-workbench
     runtime: docker
+    plan: free
     dockerfilePath: ./Site/Dockerfile
     dockerContext: .
     healthCheckPath: /
